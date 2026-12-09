@@ -1,0 +1,9 @@
+services:
+  - type: web
+    name: tanvir-ai-drama-cutter
+    runtime: docker
+    plan: starter
+    healthCheckPath: /health
+    envVars:
+      - key: WHISPER_MODEL
+        value: small
