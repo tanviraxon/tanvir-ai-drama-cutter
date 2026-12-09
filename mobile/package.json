@@ -1,0 +1,16 @@
+{
+  "name": "tanvir-ai-drama-cutter-mobile",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Android wrapper for TANVIR AI DRAMA CUTTER",
+  "scripts": {
+    "build": "echo Android wrapper ready"
+  },
+  "dependencies": {
+    "@capacitor/android": "6.2.1",
+    "@capacitor/core": "6.2.1"
+  },
+  "devDependencies": {
+    "@capacitor/cli": "6.2.1"
+  }
+}
