@@ -1,0 +1,12 @@
+{
+  "appId": "com.tanviraxon.dramacutter",
+  "appName": "TANVIR AI DRAMA CUTTER",
+  "webDir": "www",
+  "server": {
+    "url": "https://tanvir-ai-drama-cutter.onrender.com",
+    "cleartext": false,
+    "allowNavigation": [
+      "tanvir-ai-drama-cutter.onrender.com"
+    ]
+  }
+}
