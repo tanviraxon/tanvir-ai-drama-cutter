@@ -26,9 +26,9 @@ def duration(path):
 def transcribe(path):
     # Lazy import keeps the web UI responsive while the model downloads on first job.
     from faster_whisper import WhisperModel
-    model_name = os.getenv("WHISPER_MODEL", "small")
+    model_name = os.getenv("WHISPER_MODEL", "tiny")
     model = WhisperModel(model_name, device="cpu", compute_type="int8")
-    segments, _ = model.transcribe(str(path), vad_filter=True, beam_size=3)
+    segments, _ = model.transcribe(str(path), vad_filter=True, beam_size=1)
     return [{"start": float(s.start), "end": float(s.end), "text": s.text.strip()} for s in segments if s.text.strip()]
 
 def rank_windows(transcript, total, target):
