@@ -6,4 +6,4 @@ services:
     healthCheckPath: /health
     envVars:
       - key: WHISPER_MODEL
-        value: small
+        value: tiny
