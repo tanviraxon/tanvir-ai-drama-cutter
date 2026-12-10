@@ -108,6 +108,65 @@ async def create_job(video: UploadFile = File(...), minutes: int = Form(...)):
     threading.Thread(target=process,args=(jid,dest,minutes*60),daemon=True).start()
     return {"id":jid}
 
+
+@app.post("/api/uploads")
+async def begin_upload(filename: str = Form(...), size: int = Form(...)):
+    suffix = Path(filename).suffix.lower()
+    if suffix not in (".mp4", ".mov", ".mkv", ".webm", ".m4v", ".avi"):
+        raise HTTPException(400, "সমর্থিত ভিডিও ফরম্যাট দিন")
+    if size <= 0 or size > MAX_BYTES:
+        raise HTTPException(413, "ভিডিওর সাইজ সীমার বাইরে")
+    uid = uuid.uuid4().hex[:16]
+    folder = DATA / "chunks" / uid
+    folder.mkdir(parents=True, exist_ok=True)
+    (folder / "meta.json").write_text(json.dumps({"filename": Path(filename).name, "size": size}), encoding="utf-8")
+    return {"upload_id": uid, "chunk_size": 5 * 1024 * 1024}
+
+@app.post("/api/uploads/{uid}/chunk")
+async def upload_chunk(uid: str, index: int = Form(...), chunk: UploadFile = File(...)):
+    folder = DATA / "chunks" / uid
+    if not folder.exists() or index < 0 or index > 2000:
+        raise HTTPException(404, "আপলোড সেশন পাওয়া যায়নি")
+    dest = folder / f"{index:05d}.part"
+    data = await chunk.read(6 * 1024 * 1024)
+    if not data or len(data) > 5 * 1024 * 1024:
+        raise HTTPException(413, "অবৈধ বা অতিরিক্ত বড় chunk")
+    dest.write_bytes(data)
+    return {"ok": True, "index": index}
+
+@app.post("/api/uploads/{uid}/complete")
+async def complete_upload(uid: str, minutes: int = Form(...), chunks: int = Form(...)):
+    folder = DATA / "chunks" / uid
+    meta_path = folder / "meta.json"
+    if not meta_path.exists():
+        raise HTTPException(404, "আপলোড সেশন পাওয়া যায়নি")
+    if minutes not in (30, 40) or chunks < 1 or chunks > 2000:
+        raise HTTPException(400, "কাটিং সময় বা chunk তথ্য ভুল")
+    meta = json.loads(meta_path.read_text(encoding="utf-8"))
+    suffix = Path(meta["filename"]).suffix.lower()
+    jid = uuid.uuid4().hex[:12]
+    dest = UPLOADS / f"{jid}{suffix}"
+    written = 0
+    try:
+        with dest.open("wb") as out:
+            for i in range(chunks):
+                part = folder / f"{i:05d}.part"
+                if not part.exists():
+                    raise HTTPException(400, f"ভিডিওর অংশ {i+1} পাওয়া যায়নি; আবার আপলোড করুন")
+                with part.open("rb") as src:
+                    shutil.copyfileobj(src, out)
+                    written += part.stat().st_size
+        if written != int(meta["size"]):
+            raise HTTPException(400, "ভিডিও আপলোড অসম্পূর্ণ হয়েছে; আবার চেষ্টা করুন")
+    except Exception:
+        dest.unlink(missing_ok=True)
+        raise
+    finally:
+        shutil.rmtree(folder, ignore_errors=True)
+    JOBS[jid] = {"status":"queued", "message":"ভিডিও সম্পূর্ণ আপলোড হয়েছে; কাজ শুরু হচ্ছে"}
+    threading.Thread(target=process, args=(jid, dest, minutes*60), daemon=True).start()
+    return {"id": jid}
+
 @app.get("/api/jobs/{jid}")
 def job_status(jid: str):
     if jid not in JOBS: raise HTTPException(404,"কাজ পাওয়া যায়নি")
