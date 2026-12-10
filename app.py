@@ -65,7 +65,7 @@ def process(job_id, src, target):
         total = duration(src)
         transcript = transcribe(src)
         with LOCK: JOBS[job_id]["message"] = "গুরুত্বপূর্ণ কথোপকথনের অংশ নির্বাচন হচ্ছে…"
-        clips = rank_windows(transcript, total, target * 60)
+        clips = rank_windows(transcript, total, target)  # target is already seconds
         work = DATA / job_id; work.mkdir(exist_ok=True)
         parts = []
         for i, c in enumerate(clips):
